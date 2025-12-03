@@ -1,0 +1,566 @@
+import { useState } from "react";
+import { QueuePredictor } from "@/components/QueuePredictor";
+import { ShopSelector } from "@/components/ShopSelector";
+import { ReminderCard } from "@/components/ReminderCard";
+import { VisitHistory } from "@/components/VisitHistory";
+import { BadgesGrid } from "@/components/BadgesGrid";
+import { BottomNav } from "@/components/BottomNav";
+import { LogVisitModal } from "@/components/LogVisitModal";
+import { Clock, Plus } from "lucide-react";
+
+type TabType = "home" | "reminders" | "history" | "badges";
+
+// Mock data
+const shops = [
+  { id: "1", name: "FPS Shop - Anna Nagar", address: "12 Main St, Anna Nagar", distance: "0.5 km" },
+  { id: "2", name: "FPS Shop - T Nagar", address: "45 South Usman Rd", distance: "1.2 km" },
+  { id: "3", name: "FPS Shop - Mylapore", address: "78 Luz Church Rd", distance: "2.1 km" },
+];
+
+const mockVisits = [
+  { id: "1", date: "Nov 28, 2024", shopName: "FPS Shop - Anna Nagar", actualWait: 18, predictedWait: 20 },
+  { id: "2", date: "Oct 25, 2024", shopName: "FPS Shop - Anna Nagar", actualWait: 32, predictedWait: 25 },
+  { id: "3", date: "Sep 27, 2024", shopName: "FPS Shop - T Nagar", actualWait: 12, predictedWait: 15 },
+];
+
+const mockBadges = [
+  { id: "1", name: "Early Bird", description: "Visit before 9 AM", icon: "clock" as const, earned: true },
+  { id: "2", name: "Contributor", description: "Log 5 visits", icon: "users" as const, earned: true },
+  { id: "3", name: "Streak Master", description: "7-day streak", icon: "flame" as const, earned: false, progress: 5, total: 7 },
+  { id: "4", name: "Queue Pro", description: "10 accurate predictions", icon: "target" as const, earned: false, progress: 6, total: 10 },
+  { id: "5", name: "Time Saver", description: "Save 2 hours total", icon: "zap" as const, earned: true },
+  { id: "6", name: "Gold Member", description: "Complete all badges", icon: "trophy" as const, earned: false, progress: 3, total: 6 },
+];
+
+const Index = () => {
+  const [activeTab, setActiveTab] = useState<TabType>("home");
+  const [selectedShop, setSelectedShop] = useState<string>("1");
+  const [isLogModalOpen, setIsLogModalOpen] = useState(false);
+  const [visits, setVisits] = useState(mockVisits);
+
+  const currentShop = shops.find((s) => s.id === selectedShop);
+
+  const handleLogVisit = (waitTime: number) => {
+    const newVisit = {
+      id: String(Date.now()),
+      date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
+      shopName: currentShop?.name || "Unknown Shop",
+      actualWait: waitTime,
+      predictedWait: 22,
+    };
+    setVisits([newVisit, ...visits]);
+  };
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case "home":
+        return (
+          <div className="space-y-6">
+            {/* Header */}
+            <div className="text-center pt-2">
+              <h1 className="text-2xl font-bold text-foreground">Queue Buster</h1>
+              <p className="text-muted-foreground text-sm mt-1">Skip the wait, plan your visit</p>
+            </div>
+
+            {/* Queue Predictor */}
+            <QueuePredictor
+              shopName={currentShop?.name || "Select a shop"}
+              waitTime={22}
+              queueLength={15}
+              trend="decreasing"
+              bestTime="10:30 AM"
+            />
+
+            {/* Quick Action */}
+            <button
+              onClick={() => setIsLogModalOpen(true)}
+              className="w-full btn-primary flex items-center justify-center gap-2"
+            >
+              <Plus className="w-5 h-5" />
+              Log Your Visit
+            </button>
+
+            {/* Shop Selector */}
+            <ShopSelector
+              shops={shops}
+              selectedShop={selectedShop}
+              onSelectShop={setSelectedShop}
+            />
+          </div>
+        );
+
+      case "reminders":
+        return (
+          <div className="space-y-6">
+            <div className="pt-2">
+              <h1 className="text-2xl font-bold text-foreground">Reminders</h1>
+              <p className="text-muted-foreground text-sm mt-1">Never miss the best time</p>
+            </div>
+            <ReminderCard
+              shopName={currentShop?.name || "FPS Shop - Anna Nagar"}
+              recommendedTime="10:00 AM"
+              recommendedDay="Dec 5, 2024"
+            />
+
+            <div className="card-elevated">
+              <h3 className="font-semibold text-foreground mb-3">Prediction Insights</h3>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between py-2 border-b border-border">
+                  <span className="text-muted-foreground">Best day this week</span>
+                  <span className="font-medium text-foreground">Thursday</span>
+                </div>
+                <div className="flex items-center justify-between py-2 border-b border-border">
+                  <span className="text-muted-foreground">Quietest hours</span>
+                  <span className="font-medium text-foreground">10 AM - 12 PM</span>
+                </div>
+                <div className="flex items-center justify-between py-2">
+                  <span className="text-muted-foreground">Avoid</span>
+                  <span className="font-medium text-destructive">1st of month</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+
+      case "history":
+        return (
+          <div className="space-y-6">
+            <div className="pt-2">
+              <h1 className="text-2xl font-bold text-foreground">Visit History</h1>
+              <p className="text-muted-foreground text-sm mt-1">Your past ration shop visits</p>
+            </div>
+
+            {/* Stats Summary */}
+            <div className="grid grid-cols-3 gap-3">
+              <div className="card-elevated text-center">
+                <p className="text-2xl font-bold text-primary">{visits.length}</p>
+                <p className="text-xs text-muted-foreground">Total Visits</p>
+              </div>
+              <div className="card-elevated text-center">
+                <p className="text-2xl font-bold text-success">87%</p>
+                <p className="text-xs text-muted-foreground">Accuracy</p>
+              </div>
+              <div className="card-elevated text-center">
+                <p className="text-2xl font-bold text-accent">2.5h</p>
+                <p className="text-xs text-muted-foreground">Time Saved</p>
+              </div>
+            </div>
+
+            <VisitHistory visits={visits} />
+          </div>
+        );
+
+      case "badges":
+        return (
+          <div className="space-y-6">
+            <div className="pt-2">
+              <h1 className="text-2xl font-bold text-foreground">Achievements</h1>
+              <p className="text-muted-foreground text-sm mt-1">Earn badges for smart planning</p>
+            </div>
+            <BadgesGrid badges={mockBadges} currentStreak={5} />
+          </div>
+        );
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-background gradient-hero pb-32">
+      <div className="max-w-lg mx-auto px-4 py-4">
+        {renderContent()}
+      </div>
+
+      <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
+
+      <LogVisitModal
+        isOpen={isLogModalOpen}
+        onClose={() => setIsLogModalOpen(false)}
+        shopName={currentShop?.name || "Unknown Shop"}
+        onLogVisit={handleLogVisit}
+      />
+    </div>
+  );
+};
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "default",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "tailwind.config.ts",
+    "css": "src/index.css",
+    "baseColor": "slate",
+    "cssVariables": true,
+    "prefix": ""
+  },
+  "aliases": {
+    "components": "@/components",
+    "utils": "@/lib/utils",
+    "ui": "@/components/ui",
+    "lib": "@/lib",
+    "hooks": "@/hooks"
+  }
+}
+import js from "@eslint/js";
+import globals from "globals";
+import reactHooks from "eslint-plugin-react-hooks";
+import reactRefresh from "eslint-plugin-react-refresh";
+import tseslint from "typescript-eslint";
+
+export default tseslint.config(
+  { ignores: ["dist"] },
+  {
+    extends: [js.configs.recommended, ...tseslint.configs.recommended],
+    files: ["**/*.{ts,tsx}"],
+    languageOptions: {
+      ecmaVersion: 2020,
+      globals: globals.browser,
+    },
+    plugins: {
+      "react-hooks": reactHooks,
+      "react-refresh": reactRefresh,
+    },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+      "@typescript-eslint/no-unused-vars": "off",
+    },
+  },
+);
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Queue Buster - Skip the Wait, Plan Your Visit</title>
+    <meta name="description" content="Smart mobile app that predicts waiting times at ration shops in India. Get alerts about the best time to visit and avoid long queues." />
+    <meta name="author" content="Queue Buster" />
+    <meta name="keywords" content="ration shop, queue predictor, waiting time, India, FPS, fair price shop" />
+
+    <meta property="og:title" content="Queue Buster - Skip the Wait" />
+    <meta property="og:description" content="Predict waiting times at ration shops and plan your visit for minimum wait." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@QueueBuster" />
+    <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#f97316" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+{
+  "name": "vite_react_shadcn_ts",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:dev": "vite build --mode development",
+    "lint": "eslint .",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^3.10.0",
+    "@radix-ui/react-accordion": "^1.2.11",
+    "@radix-ui/react-alert-dialog": "^1.1.14",
+    "@radix-ui/react-aspect-ratio": "^1.1.7",
+    "@radix-ui/react-avatar": "^1.1.10",
+    "@radix-ui/react-checkbox": "^1.3.2",
+    "@radix-ui/react-collapsible": "^1.1.11",
+    "@radix-ui/react-context-menu": "^2.2.15",
+    "@radix-ui/react-dialog": "^1.1.14",
+    "@radix-ui/react-dropdown-menu": "^2.1.15",
+    "@radix-ui/react-hover-card": "^1.1.14",
+    "@radix-ui/react-label": "^2.1.7",
+    "@radix-ui/react-menubar": "^1.1.15",
+    "@radix-ui/react-navigation-menu": "^1.2.13",
+    "@radix-ui/react-popover": "^1.1.14",
+    "@radix-ui/react-progress": "^1.1.7",
+    "@radix-ui/react-radio-group": "^1.3.7",
+    "@radix-ui/react-scroll-area": "^1.2.9",
+    "@radix-ui/react-select": "^2.2.5",
+    "@radix-ui/react-separator": "^1.1.7",
+    "@radix-ui/react-slider": "^1.3.5",
+    "@radix-ui/react-slot": "^1.2.3",
+    "@radix-ui/react-switch": "^1.2.5",
+    "@radix-ui/react-tabs": "^1.1.12",
+    "@radix-ui/react-toast": "^1.2.14",
+    "@radix-ui/react-toggle": "^1.1.9",
+    "@radix-ui/react-toggle-group": "^1.1.10",
+    "@radix-ui/react-tooltip": "^1.2.7",
+    "@tanstack/react-query": "^5.83.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "date-fns": "^3.6.0",
+    "embla-carousel-react": "^8.6.0",
+    "input-otp": "^1.4.2",
+    "lucide-react": "^0.462.0",
+    "next-themes": "^0.3.0",
+    "react": "^18.3.1",
+    "react-day-picker": "^8.10.1",
+    "react-dom": "^18.3.1",
+    "react-hook-form": "^7.61.1",
+    "react-resizable-panels": "^2.1.9",
+    "react-router-dom": "^6.30.1",
+    "recharts": "^2.15.4",
+    "sonner": "^1.7.4",
+    "tailwind-merge": "^2.6.0",
+    "tailwindcss-animate": "^1.0.7",
+    "vaul": "^0.9.9",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.32.0",
+    "@tailwindcss/typography": "^0.5.16",
+    "@types/node": "^22.16.5",
+    "@types/react": "^18.3.23",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react-swc": "^3.11.0",
+    "autoprefixer": "^10.4.21",
+    "eslint": "^9.32.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.20",
+    "globals": "^15.15.0",
+    "lovable-tagger": "^1.1.11",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.38.0",
+    "vite": "^5.4.19"
+  }
+}
+export default {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  },
+};
+import type { Config } from "tailwindcss";
+
+export default {
+  darkMode: ["class"],
+  content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
+  prefix: "",
+  theme: {
+    container: {
+      center: true,
+      padding: "1rem",
+      screens: {
+        "2xl": "1400px",
+      },
+    },
+    extend: {
+      fontFamily: {
+        sans: ['Poppins', 'Noto Sans Tamil', 'system-ui', 'sans-serif'],
+      },
+      colors: {
+        border: "hsl(var(--border))",
+        input: "hsl(var(--input))",
+        ring: "hsl(var(--ring))",
+        background: "hsl(var(--background))",
+        foreground: "hsl(var(--foreground))",
+        primary: {
+          DEFAULT: "hsl(var(--primary))",
+          foreground: "hsl(var(--primary-foreground))",
+        },
+        secondary: {
+          DEFAULT: "hsl(var(--secondary))",
+          foreground: "hsl(var(--secondary-foreground))",
+        },
+        destructive: {
+          DEFAULT: "hsl(var(--destructive))",
+          foreground: "hsl(var(--destructive-foreground))",
+        },
+        muted: {
+          DEFAULT: "hsl(var(--muted))",
+          foreground: "hsl(var(--muted-foreground))",
+        },
+        accent: {
+          DEFAULT: "hsl(var(--accent))",
+          foreground: "hsl(var(--accent-foreground))",
+        },
+        popover: {
+          DEFAULT: "hsl(var(--popover))",
+          foreground: "hsl(var(--popover-foreground))",
+        },
+        card: {
+          DEFAULT: "hsl(var(--card))",
+          foreground: "hsl(var(--card-foreground))",
+        },
+        warning: {
+          DEFAULT: "hsl(var(--warning))",
+          foreground: "hsl(var(--warning-foreground))",
+        },
+        success: {
+          DEFAULT: "hsl(var(--success))",
+          foreground: "hsl(var(--success-foreground))",
+        },
+        queue: {
+          low: "hsl(var(--queue-low))",
+          medium: "hsl(var(--queue-medium))",
+          high: "hsl(var(--queue-high))",
+        },
+        sidebar: {
+          DEFAULT: "hsl(var(--sidebar-background))",
+          foreground: "hsl(var(--sidebar-foreground))",
+          primary: "hsl(var(--sidebar-primary))",
+          "primary-foreground": "hsl(var(--sidebar-primary-foreground))",
+          accent: "hsl(var(--sidebar-accent))",
+          "accent-foreground": "hsl(var(--sidebar-accent-foreground))",
+          border: "hsl(var(--sidebar-border))",
+          ring: "hsl(var(--sidebar-ring))",
+        },
+      },
+      borderRadius: {
+        lg: "var(--radius)",
+        md: "calc(var(--radius) - 2px)",
+        sm: "calc(var(--radius) - 4px)",
+        xl: "calc(var(--radius) + 4px)",
+        "2xl": "calc(var(--radius) + 8px)",
+        "3xl": "calc(var(--radius) + 16px)",
+      },
+      keyframes: {
+        "accordion-down": {
+          from: { height: "0" },
+          to: { height: "var(--radix-accordion-content-height)" },
+        },
+        "accordion-up": {
+          from: { height: "var(--radix-accordion-content-height)" },
+          to: { height: "0" },
+        },
+        "bounce-soft": {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-5px)" },
+        },
+      },
+      animation: {
+        "accordion-down": "accordion-down 0.2s ease-out",
+        "accordion-up": "accordion-up 0.2s ease-out",
+        "bounce-soft": "bounce-soft 1s ease-in-out infinite",
+      },
+    },
+  },
+  plugins: [require("tailwindcss-animate")],
+} satisfies Config;
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* Linting */
+    "strict": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noImplicitAny": false,
+    "noFallthroughCasesInSwitch": false,
+
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src"]
+}
+{
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }],
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "noImplicitAny": false,
+    "noUnusedParameters": false,
+    "skipLibCheck": true,
+    "allowJs": true,
+    "noUnusedLocals": false,
+    "strictNullChecks": false
+  }
+}
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    /* Linting */
+    "strict": true,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["vite.config.ts"]
+}
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react-swc";
+import path from "path";
+import { componentTagger } from "lovable-tagger";
+
+// https://vitejs.dev/config/
+export default defineConfig(({ mode }) => ({
+  server: {
+    host: "::",
+    port: 8080,
+  },
+  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "./src"),
+    },
+  },
+}));
+
+export default Index;
